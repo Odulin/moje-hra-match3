@@ -54,7 +54,7 @@ var horecka_cas = 0.0
 var sila_otresu = 0.0
 var cas_pulzu = 0.0
 
-var hraci_deska: Panel # Oříznutý kontejner pro hrací plochu
+var hraci_deska: Panel
 var skore_text: Label
 var tahy_text: Label
 var combo_text: Label
@@ -136,7 +136,7 @@ func vytvor_uvodni_obrazovku():
 	var logo_obr = TextureRect.new()
 	logo_obr.texture = OBRAZKY.front()
 	logo_obr.size = Vector2(130, 130)
-	logo_obr.position = Vector2(205, 90)
+	logo_obr.position = Vector2(205, 110)
 	logo_obr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo_obr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	uvodni_panel.add_child(logo_obr)
@@ -201,11 +201,11 @@ func _process(delta: float):
 
 	if hra_bezi:
 		cas_pulzu += delta * 6.0
-		var pulz_scale = 1.0 + sin(cas_pulzu) * 0.08
+		var pulz_scale = 1.0 + sin(cas_pulzu) * 0.06
 		for x in range(SIRKA):
 			for y in range(VYSKA):
 				if mrizka[x][y]["special"] != Special.ZADNY and not blokovano and not tazeni_aktivni:
-					tlacitka[x][y]["obrazek"].scale = Vector2(pulz_scale, pulz_scale)
+					tlacitka[x][y]["kamen"].scale = Vector2(pulz_scale, pulz_scale)
 
 	if hra_bezi and horecka_aktivni and tahy > 0:
 		if not blokovano:
@@ -243,21 +243,21 @@ func _process(delta: float):
 func vytvor_styl_policka(barva: Color, je_led: bool = false) -> StyleBoxFlat:
 	var styl = StyleBoxFlat.new()
 	styl.bg_color = barva
-	styl.set_corner_radius_all(14)
-	styl.shadow_color = Color(0, 0, 0, 0.35)
-	styl.shadow_size = 4
-	styl.shadow_offset = Vector2(0, 3)
+	styl.set_corner_radius_all(12)
 	if je_led:
 		styl.set_border_width_all(4)
 		styl.border_color = Color(0.55, 0.9, 1.0)
+	else:
+		styl.shadow_color = Color(0, 0, 0, 0.3)
+		styl.shadow_size = 3
+		styl.shadow_offset = Vector2(0, 2)
 	return styl
 
 func vytvor_mrizku():
-	# Rámeček celé hrací desky s oříznutím (clip_contents = true)
 	hraci_deska = Panel.new()
 	hraci_deska.position = Vector2(39, 84)
 	hraci_deska.size = Vector2(SIRKA * VELIKOST + 12, VYSKA * VELIKOST + 12)
-	hraci_deska.clip_contents = true # Kostičky padají jen uvnitř desky!
+	hraci_deska.clip_contents = true
 	hraci_deska.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	
 	var styl_desky = StyleBoxFlat.new()
@@ -272,31 +272,41 @@ func vytvor_mrizku():
 		for y in range(VYSKA):
 			mrizka[x].append({"typ": -1, "special": Special.ZADNY, "led": false})
 			
-			var pozadi = Panel.new()
-			pozadi.size = Vector2(VELIKOST - 6, VELIKOST - 6)
-			pozadi.position = Vector2(x * VELIKOST + 9, y * VELIKOST + 9) # Lokální pozice uvnitř desky
-			pozadi.add_theme_stylebox_override("panel", vytvor_styl_policka(Color(0.18, 0.2, 0.25), false))
-			pozadi.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			hraci_deska.add_child(pozadi)
+			var podklad = Panel.new()
+			podklad.size = Vector2(VELIKOST - 6, VELIKOST - 6)
+			podklad.position = Vector2(x * VELIKOST + 9, y * VELIKOST + 9)
+			podklad.add_theme_stylebox_override("panel", vytvor_styl_policka(Color(0.16, 0.18, 0.22), false))
+			podklad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hraci_deska.add_child(podklad)
+			
+			var kamen = Panel.new()
+			kamen.size = podklad.size
+			kamen.position = Vector2.ZERO
+			kamen.pivot_offset = kamen.size / 2.0
+			kamen.add_theme_stylebox_override("panel", vytvor_styl_policka(Color(0.20, 0.23, 0.29), false))
+			kamen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			podklad.add_child(kamen)
 			
 			var obrazek = TextureRect.new()
-			obrazek.size = Vector2(VELIKOST - 16, VELIKOST - 16)
-			obrazek.position = Vector2(5, 5)
+			obrazek.size = Vector2(VELIKOST - 18, VELIKOST - 18)
+			obrazek.position = Vector2(6, 6)
 			obrazek.pivot_offset = obrazek.size / 2.0
 			obrazek.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			obrazek.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			obrazek.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			pozadi.add_child(obrazek)
+			kamen.add_child(obrazek)
 
 			var znak = Label.new()
-			znak.size = pozadi.size
+			znak.size = kamen.size - Vector2(4, 2)
 			znak.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			znak.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-			znak.add_theme_font_size_override("font_size", 22)
+			znak.add_theme_font_size_override("font_size", 20)
+			znak.add_theme_color_override("font_outline_color", Color.BLACK)
+			znak.add_theme_constant_override("outline_size", 4)
 			znak.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			pozadi.add_child(znak)
+			kamen.add_child(znak)
 			
-			tlacitka[x].append({"pozadi": pozadi, "obrazek": obrazek, "znak": znak})
+			tlacitka[x].append({"podklad": podklad, "kamen": kamen, "obrazek": obrazek, "znak": znak})
 func vytvor_jiskry(gx: int, gy: int, typ_zviratka: int, je_led: bool = false):
 	var stred = Vector2(gx * VELIKOST + 48 + VELIKOST / 2.0, gy * VELIKOST + 93 + VELIKOST / 2.0)
 	var barva = Color(0.6, 0.95, 1.0) if je_led else Color(1, 0.9, 0.3)
@@ -382,7 +392,6 @@ func pozice_na_mrizku(pos: Vector2) -> Vector2i:
 		return Vector2i(gx, gy)
 	return Vector2i(-1, -1)
 
-# Živé sledování prstu (Live Dragging) + klikání
 func _input(event: InputEvent):
 	if not hra_bezi or blokovano or tahy <= 0:
 		return
@@ -394,31 +403,29 @@ func _input(event: InputEvent):
 				tazeni_aktivni = true
 				tazeni_start_pos = event.position
 				tazeni_policko = policko
-				# Zvířátko při dotyku povyskočí a zvětší se
-				tlacitka[policko.x][policko.y]["pozadi"].z_index = 3
-				tlacitka[policko.x][policko.y]["obrazek"].scale = Vector2(1.16, 1.16)
+				tlacitka[policko.x][policko.y]["podklad"].z_index = 3
+				tlacitka[policko.x][policko.y]["kamen"].scale = Vector2(1.14, 1.14)
 		else:
 			if tazeni_aktivni:
 				var p = tazeni_policko
 				tazeni_aktivni = false
-				tlacitka[p.x][p.y]["pozadi"].z_index = 0
-				tlacitka[p.x][p.y]["obrazek"].position = Vector2(5, 5)
-				tlacitka[p.x][p.y]["obrazek"].scale = Vector2(1.0, 1.0)
+				tlacitka[p.x][p.y]["podklad"].z_index = 0
+				tlacitka[p.x][p.y]["kamen"].position = Vector2.ZERO
+				tlacitka[p.x][p.y]["kamen"].scale = Vector2(1.0, 1.0)
 				zpracuj_kliknuti(p.x, p.y)
 
 	elif event is InputEventMouseMotion and tazeni_aktivni:
 		var rozdil = event.position - tazeni_start_pos
 		var p = tazeni_policko
-		var obr = tlacitka[p.x][p.y]["obrazek"]
+		var kamen = tlacitka[p.x][p.y]["kamen"]
 		
-		# Zvířátko se plynule posouvá přesně za prstem až do limitu
-		obr.position = Vector2(5, 5) + rozdil.limit_length(MIN_TAH_PIXELY)
+		kamen.position = rozdil.limit_length(MIN_TAH_PIXELY)
 		
 		if rozdil.length() >= MIN_TAH_PIXELY:
 			tazeni_aktivni = false
 			vybrane = null
-			tlacitka[p.x][p.y]["pozadi"].z_index = 0
-			obr.scale = Vector2(1.0, 1.0)
+			tlacitka[p.x][p.y]["podklad"].z_index = 0
+			kamen.scale = Vector2(1.0, 1.0)
 			aktualizuj_obrazovku()
 			
 			var smer = Vector2i.ZERO
@@ -432,9 +439,9 @@ func _input(event: InputEvent):
 				if not mrizka[cil.x][cil.y]["led"]:
 					pokus_o_tah(p, cil)
 				else:
-					obr.position = Vector2(5, 5)
+					kamen.position = Vector2.ZERO
 			else:
-				obr.position = Vector2(5, 5)
+				kamen.position = Vector2.ZERO
 
 func zpracuj_kliknuti(x: int, y: int):
 	if mrizka[x][y]["led"]:
@@ -451,23 +458,22 @@ func zpracuj_kliknuti(x: int, y: int):
 		if abs(p1.x - p2.x) + abs(p1.y - p2.y) == 1:
 			pokus_o_tah(p1, p2)
 
-# 3D efekt prohození (tažené zvířátko jde vrchem a zvětší se, druhé se zmenší)
 func animuj_prohozeni(p1: Vector2i, p2: Vector2i):
-	var obr1 = tlacitka[p1.x][p1.y]["obrazek"]
-	var obr2 = tlacitka[p2.x][p2.y]["obrazek"]
+	var k1 = tlacitka[p1.x][p1.y]["kamen"]
+	var k2 = tlacitka[p2.x][p2.y]["kamen"]
 	var posun = Vector2(p2 - p1) * VELIKOST
 	
-	tlacitka[p1.x][p1.y]["pozadi"].z_index = 3
-	tlacitka[p2.x][p2.y]["pozadi"].z_index = 1
+	tlacitka[p1.x][p1.y]["podklad"].z_index = 3
+	tlacitka[p2.x][p2.y]["podklad"].z_index = 1
 	
 	var tween = create_tween().set_parallel(true)
-	tween.tween_property(obr1, "position", Vector2(5, 5) + posun, CAS_PROHOZENI).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.tween_property(obr1, "scale", Vector2(1.18, 1.18), CAS_PROHOZENI * 0.5)
-	tween.tween_property(obr1, "scale", Vector2(1.0, 1.0), CAS_PROHOZENI * 0.5).set_delay(CAS_PROHOZENI * 0.5)
+	tween.tween_property(k1, "position", posun, CAS_PROHOZENI).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(k1, "scale", Vector2(1.16, 1.16), CAS_PROHOZENI * 0.5)
+	tween.tween_property(k1, "scale", Vector2(1.0, 1.0), CAS_PROHOZENI * 0.5).set_delay(CAS_PROHOZENI * 0.5)
 	
-	tween.tween_property(obr2, "position", Vector2(5, 5) - posun, CAS_PROHOZENI).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.tween_property(obr2, "scale", Vector2(0.85, 0.85), CAS_PROHOZENI * 0.5)
-	tween.tween_property(obr2, "scale", Vector2(1.0, 1.0), CAS_PROHOZENI * 0.5).set_delay(CAS_PROHOZENI * 0.5)
+	tween.tween_property(k2, "position", -posun, CAS_PROHOZENI).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(k2, "scale", Vector2(0.86, 0.86), CAS_PROHOZENI * 0.5)
+	tween.tween_property(k2, "scale", Vector2(1.0, 1.0), CAS_PROHOZENI * 0.5).set_delay(CAS_PROHOZENI * 0.5)
 	
 	await get_tree().create_timer(CAS_PROHOZENI + 0.02).timeout
 	
@@ -475,12 +481,12 @@ func animuj_prohozeni(p1: Vector2i, p2: Vector2i):
 	mrizka[p1.x][p1.y] = mrizka[p2.x][p2.y]
 	mrizka[p2.x][p2.y] = docasne
 	
-	obr1.position = Vector2(5, 5)
-	obr2.position = Vector2(5, 5)
-	obr1.scale = Vector2(1.0, 1.0)
-	obr2.scale = Vector2(1.0, 1.0)
-	tlacitka[p1.x][p1.y]["pozadi"].z_index = 0
-	tlacitka[p2.x][p2.y]["pozadi"].z_index = 0
+	k1.position = Vector2.ZERO
+	k2.position = Vector2.ZERO
+	k1.scale = Vector2(1.0, 1.0)
+	k2.scale = Vector2(1.0, 1.0)
+	tlacitka[p1.x][p1.y]["podklad"].z_index = 0
+	tlacitka[p2.x][p2.y]["podklad"].z_index = 0
 	aktualizuj_obrazovku()
 
 func animuj_zmizeni(policka: Array):
@@ -489,18 +495,18 @@ func animuj_zmizeni(policka: Array):
 	var tween = create_tween().set_parallel(true)
 	for pos in policka:
 		vytvor_jiskry(pos.x, pos.y, mrizka[pos.x][pos.y]["typ"], mrizka[pos.x][pos.y]["led"])
-		var obr = tlacitka[pos.x][pos.y]["obrazek"]
-		tween.tween_property(obr, "scale", Vector2(1.35, 1.35), CAS_ZMIZENI * 0.5).set_trans(Tween.TRANS_QUAD)
-		tween.tween_property(obr, "modulate:a", 0.0, CAS_ZMIZENI * 0.9).set_trans(Tween.TRANS_QUAD)
+		var kamen = tlacitka[pos.x][pos.y]["kamen"]
+		tween.tween_property(kamen, "scale", Vector2(1.3, 1.3), CAS_ZMIZENI * 0.5).set_trans(Tween.TRANS_QUAD)
+		tween.tween_property(kamen, "modulate:a", 0.0, CAS_ZMIZENI * 0.9).set_trans(Tween.TRANS_QUAD)
 		
 	await get_tree().create_timer(CAS_ZMIZENI + 0.03).timeout
 	
 	for pos in policka:
-		var obr = tlacitka[pos.x][pos.y]["obrazek"]
-		obr.texture = null
-		obr.position = Vector2(5, 5)
-		obr.scale = Vector2(1.0, 1.0)
-		obr.modulate = Color(1, 1, 1, 1)
+		var ui = tlacitka[pos.x][pos.y]
+		ui["kamen"].visible = false
+		ui["kamen"].position = Vector2.ZERO
+		ui["kamen"].scale = Vector2(1.0, 1.0)
+		ui["kamen"].modulate = Color(1, 1, 1, 1)
 func pokus_o_tah(p1: Vector2i, p2: Vector2i):
 	blokovano = true
 	await animuj_prohozeni(p1, p2)
@@ -690,7 +696,6 @@ func najdi_skupiny_shod() -> Array:
 
 	return skupiny
 
-# Vlnové padání stávajících kostiček + želé dopad (Squash & Stretch)
 func posun_dolu_s_animaci(animovat: bool):
 	var presuny = []
 	for x in range(SIRKA):
@@ -712,25 +717,23 @@ func posun_dolu_s_animaci(animovat: bool):
 	if animovat and presuny.size() > 0:
 		var max_zpozdeni = 0.0
 		for p in presuny:
-			var obr = tlacitka[p["x"]][p["do_y"]]["obrazek"]
+			var kamen = tlacitka[p["x"]][p["do_y"]]["kamen"]
 			var vzdalenost = (p["do_y"] - p["od_y"]) * VELIKOST
-			var zpozdeni = p["x"] * 0.025 # Kaskádová vlna zleva doprava
+			var zpozdeni = p["x"] * 0.025
 			max_zpozdeni = max(max_zpozdeni, zpozdeni)
 			
-			obr.position = Vector2(5.0, 5.0 - vzdalenost)
+			kamen.position = Vector2(0.0, -vzdalenost)
 			var tw = create_tween()
-			tw.tween_property(obr, "position:y", 5.0, CAS_PADANI).set_delay(zpozdeni).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			# Želé efekt zploštění při dopadu (Squash & Stretch)
-			tw.tween_property(obr, "scale", Vector2(1.22, 0.78), 0.06).set_trans(Tween.TRANS_QUAD)
-			tw.tween_property(obr, "scale", Vector2(1.0, 1.0), 0.12).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(kamen, "position:y", 0.0, CAS_PADANI).set_delay(zpozdeni).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_property(kamen, "scale", Vector2(1.20, 0.80), 0.06).set_trans(Tween.TRANS_QUAD)
+			tw.tween_property(kamen, "scale", Vector2(1.0, 1.0), 0.12).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 			
 		await get_tree().create_timer(CAS_PADANI + max_zpozdeni + 0.16).timeout
 		for p in presuny:
-			var obr = tlacitka[p["x"]][p["do_y"]]["obrazek"]
-			obr.position = Vector2(5.0, 5.0)
-			obr.scale = Vector2(1.0, 1.0)
+			var kamen = tlacitka[p["x"]][p["do_y"]]["kamen"]
+			kamen.position = Vector2.ZERO
+			kamen.scale = Vector2(1.0, 1.0)
 
-# Vlnové doplňování nových kostiček z horního okraje desky + želé dopad
 func dopln_mrizku(animovat: bool):
 	var nove_kusy = []
 	for x in range(SIRKA):
@@ -747,27 +750,27 @@ func dopln_mrizku(animovat: bool):
 				aktualizuj_jedno_policko(x, y)
 				if animovat:
 					var vyska_start = (pocet_prazdnych - poradi_shora) * VELIKOST
-					tlacitka[x][y]["obrazek"].position = Vector2(5.0, 5.0 - vyska_start)
+					tlacitka[x][y]["kamen"].position = Vector2(0.0, -vyska_start)
 					nove_kusy.append({"x": x, "y": y})
 					poradi_shora += 1
 
 	if animovat and nove_kusy.size() > 0:
 		var max_zpozdeni = 0.0
 		for n in nove_kusy:
-			var obr = tlacitka[n["x"]][n["y"]]["obrazek"]
+			var kamen = tlacitka[n["x"]][n["y"]]["kamen"]
 			var zpozdeni = n["x"] * 0.025
 			max_zpozdeni = max(max_zpozdeni, zpozdeni)
 			
 			var tw = create_tween()
-			tw.tween_property(obr, "position:y", 5.0, CAS_PADANI).set_delay(zpozdeni).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			tw.tween_property(obr, "scale", Vector2(1.22, 0.78), 0.06).set_trans(Tween.TRANS_QUAD)
-			tw.tween_property(obr, "scale", Vector2(1.0, 1.0), 0.12).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(kamen, "position:y", 0.0, CAS_PADANI).set_delay(zpozdeni).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_property(kamen, "scale", Vector2(1.20, 0.80), 0.06).set_trans(Tween.TRANS_QUAD)
+			tw.tween_property(kamen, "scale", Vector2(1.0, 1.0), 0.12).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 			
 		await get_tree().create_timer(CAS_PADANI + max_zpozdeni + 0.16).timeout
 		for n in nove_kusy:
-			var obr = tlacitka[n["x"]][n["y"]]["obrazek"]
-			obr.position = Vector2(5.0, 5.0)
-			obr.scale = Vector2(1.0, 1.0)
+			var kamen = tlacitka[n["x"]][n["y"]]["kamen"]
+			kamen.position = Vector2.ZERO
+			kamen.scale = Vector2(1.0, 1.0)
 
 func aktualizuj_obrazovku():
 	for x in range(SIRKA):
@@ -777,30 +780,36 @@ func aktualizuj_obrazovku():
 func aktualizuj_jedno_policko(x: int, y: int):
 	var data = mrizka[x][y]
 	var ui = tlacitka[x][y]
+	var kamen = ui["kamen"]
 	var obr = ui["obrazek"]
 	
-	obr.position = Vector2(5, 5)
-	obr.modulate = Color(1, 1, 1, 1)
+	kamen.position = Vector2.ZERO
+	kamen.modulate = Color(1, 1, 1, 1)
 	
 	if data["typ"] == -1:
+		kamen.visible = false
 		obr.texture = null
 	else:
+		kamen.visible = true
 		obr.texture = OBRAZKY[data["typ"]]
 		
 	if data["special"] == Special.ZADNY:
-		obr.scale = Vector2(1.0, 1.0)
+		kamen.scale = Vector2(1.0, 1.0)
 		
-	var barva_pozadi = Color(0.18, 0.2, 0.25)
+	var barva_podkladu = Color(0.15, 0.35, 0.5) if data["led"] else Color(0.14, 0.16, 0.20)
+	ui["podklad"].add_theme_stylebox_override("panel", vytvor_styl_policka(barva_podkladu, data["led"]))
+		
+	var barva_kamene = Color(0.20, 0.23, 0.29)
 	if data["led"]:
-		barva_pozadi = Color(0.15, 0.35, 0.5)
+		barva_kamene = Color(0.18, 0.42, 0.60)
 	elif vybrane == Vector2i(x, y):
-		barva_pozadi = Color(0.4, 0.55, 0.75)
+		barva_kamene = Color(0.4, 0.55, 0.75)
 	elif data["special"] == Special.BOMBA_KRIZ:
-		barva_pozadi = Color(0.75, 0.55, 0.1)
+		barva_kamene = Color(0.75, 0.55, 0.1)
 	elif data["special"] == Special.DUHOVA_KOULE:
-		barva_pozadi = Color(0.6, 0.2, 0.8)
+		barva_kamene = Color(0.6, 0.2, 0.8)
 		
-	ui["pozadi"].add_theme_stylebox_override("panel", vytvor_styl_policka(barva_pozadi, data["led"]))
+	kamen.add_theme_stylebox_override("panel", vytvor_styl_policka(barva_kamene, false))
 
 	if data["led"]:
 		ui["znak"].text = "*"
