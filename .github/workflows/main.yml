@@ -1,0 +1,30 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+    steps:
+      - name: Stazeni kodu hry
+        uses: actions/checkout@v4
+
+      - name: Priprava slozek a sablon
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates
+          mv /root/.local/share/godot/export_templates/* ~/.local/share/godot/export_templates/
+          mkdir -v -p build/android
+
+      - name: Sestaveni Android APK
+        run: godot --headless --verbose --export-debug "Android" build/android/Match3.apk
+
+      - name: Ulozeni hotoveho APK ke stazeni
+        uses: actions/upload-artifact@v4
+        with:
+          name: Match3-Android-APK
+          path: build/android/Match3.apk
