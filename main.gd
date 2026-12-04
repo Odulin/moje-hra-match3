@@ -272,16 +272,28 @@ func vytvor_ui():
 	aplikuj_hravy_styl(konec_rekord_text, 24, Color(1.0, 0.85, 0.2), 4)
 	konec_panel.add_child(konec_rekord_text)
 
+	var tlacitko_menu = Button.new()
+	tlacitko_menu.text = "DO MENU"
+	tlacitko_menu.size = Vector2(195, 72)
+	tlacitko_menu.position = Vector2(28, 245)
+	aplikuj_hravy_styl(tlacitko_menu, 22, Color.WHITE, 4)
+	tlacitko_menu.add_theme_stylebox_override("normal", vytvor_styl_policka(Color(0.28, 0.36, 0.72), false))
+	tlacitko_menu.add_theme_stylebox_override("hover", vytvor_styl_policka(Color(0.36, 0.45, 0.84), false))
+	tlacitko_menu.add_theme_stylebox_override("pressed", vytvor_styl_policka(Color(0.20, 0.26, 0.56), false))
+	tlacitko_menu.pressed.connect(navrat_do_menu)
+	konec_panel.add_child(tlacitko_menu)
+
 	var tlacitko_restart = Button.new()
 	tlacitko_restart.text = "HRAT ZNOVU"
-	tlacitko_restart.size = Vector2(260, 72)
-	tlacitko_restart.position = Vector2(100, 245)
-	aplikuj_hravy_styl(tlacitko_restart, 26, Color.WHITE, 4)
+	tlacitko_restart.size = Vector2(195, 72)
+	tlacitko_restart.position = Vector2(237, 245)
+	aplikuj_hravy_styl(tlacitko_restart, 22, Color.WHITE, 4)
 	tlacitko_restart.add_theme_stylebox_override("normal", vytvor_styl_policka(Color(0.18, 0.78, 0.36), false))
 	tlacitko_restart.add_theme_stylebox_override("hover", vytvor_styl_policka(Color(0.24, 0.86, 0.44), false))
 	tlacitko_restart.add_theme_stylebox_override("pressed", vytvor_styl_policka(Color(0.14, 0.62, 0.28), false))
 	tlacitko_restart.pressed.connect(nova_hra)
 	konec_panel.add_child(tlacitko_restart)
+
 
 func vytvor_minihru_ui():
 	mini_panel = Panel.new()
@@ -303,7 +315,7 @@ func vytvor_minihru_ui():
 	mini_panel.add_child(mini_nadpis)
 
 	mini_hladovec_obr = TextureRect.new()
-	mini_hladovec_obr.position = Vector2(24, 66)
+	mini_hladovec_obr.position = Vector2(20, 66)
 	mini_hladovec_obr.size = Vector2(88, 88)
 	mini_hladovec_obr.pivot_offset = Vector2(44, 44)
 	mini_hladovec_obr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -311,7 +323,7 @@ func vytvor_minihru_ui():
 	mini_panel.add_child(mini_hladovec_obr)
 
 	var bublina = Panel.new()
-	bublina.position = Vector2(122, 42)
+	bublina.position = Vector2(116, 42)
 	bublina.size = Vector2(58, 134)
 	var sb_bub = vytvor_styl_policka(Color(0.96, 0.97, 1.0), false)
 	sb_bub.set_corner_radius_all(20)
@@ -329,12 +341,21 @@ func vytvor_minihru_ui():
 		bublina.add_child(ik_bub)
 		mini_bublina_ikony.append(ik_bub)
 
-	for i in range(3):
+	# 5 tlacitek (3 nahore, 2 dole) pro vsechna zviratka
+	var pozice_tlacitek = [
+		Vector2(194, 46),
+		Vector2(276, 46),
+		Vector2(358, 46),
+		Vector2(235, 114),
+		Vector2(317, 114)
+	]
+
+	for i in range(5):
 		var btn = Button.new()
-		btn.position = Vector2(198 + i * 82, 74)
-		btn.size = Vector2(74, 74)
+		btn.position = pozice_tlacitek[i]
+		btn.size = Vector2(74, 62)
 		var sb_btn = vytvor_styl_policka(Color(0.25, 0.20, 0.44), false)
-		sb_btn.set_corner_radius_all(18)
+		sb_btn.set_corner_radius_all(16)
 		sb_btn.set_border_width_all(3)
 		sb_btn.border_color = Color(0.5, 0.75, 1.0)
 		btn.add_theme_stylebox_override("normal", sb_btn)
@@ -344,8 +365,8 @@ func vytvor_minihru_ui():
 		mini_panel.add_child(btn)
 
 		var ikona = TextureRect.new()
-		ikona.position = Vector2(11, 11)
-		ikona.size = Vector2(52, 52)
+		ikona.position = Vector2(14, 8)
+		ikona.size = Vector2(46, 46)
 		ikona.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ikona.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ikona.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -369,6 +390,7 @@ func vytvor_minihru_ui():
 	mini_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	aplikuj_hravy_styl(mini_info, 15, Color(0.65, 0.85, 1.0), 2)
 	mini_panel.add_child(mini_info)
+
 func pridej_ikonu_do_radku(rodic: Control, tex: Texture2D, velikost: int = 38):
 	var tr = TextureRect.new()
 	tr.texture = tex
@@ -539,10 +561,11 @@ func nove_zadani_minihry():
 		vsechny.append(k)
 	vsechny.shuffle()
 	
-	mini_typy_tlacitek = [vsechny.front(), vsechny[1], vsechny[2]]
-	for i in range(3):
+	mini_typy_tlacitek = vsechny
+	for i in range(5):
 		mini_tlacitka[i]["ikona"].texture = OBRAZKY[mini_typy_tlacitek[i]]
-		mini_cilove_typy[i] = mini_typy_tlacitek[randi() % 3]
+	for j in range(3):
+		mini_cilove_typy[j] = randi() % OBRAZKY.size()
 	
 	aktualizuj_bublinu_minihry()
 
@@ -601,6 +624,15 @@ func spust_z_menu():
 	uvodni_panel.visible = false
 	hra_bezi = true
 	nova_hra()
+
+func navrat_do_menu():
+	hra_bezi = false
+	blokovano = true
+	konec_panel.visible = false
+	if menu_rekord_text:
+		menu_rekord_text.text = str(nejvyssi_skore)
+	uvodni_panel.visible = true
+
 
 func nastav_novy_combo_cas():
 	aktualni_combo += 1
